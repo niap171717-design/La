@@ -1,0 +1,1648 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Masato & Lauana — Açaí, Shiba Inu & Mundo Pokémon</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  body {
+    background-color: #130822;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff;
+    overflow: hidden;
+    padding: 8px;
+  }
+
+  #game-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 820px;
+    aspect-ratio: 16 / 9;
+    max-height: 62dvh;
+    box-shadow: 0 0 35px rgba(255, 85, 163, 0.45);
+    border: 3px solid #ff55a3;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1d142b;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  /* Overlay de Montagem do Açaí ajustado para iPhone/Mobile */
+  #acai-builder {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(19, 8, 34, 0.96);
+    z-index: 30;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 12px 14px;
+    text-align: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #acai-builder.active {
+    display: flex;
+  }
+
+  #acai-builder h2 {
+    font-size: clamp(10px, 2.4vw, 14px);
+    color: #ffd166;
+    margin-bottom: 5px;
+    line-height: 1.4;
+  }
+
+  #acai-builder p.sub {
+    font-size: clamp(7px, 1.8vw, 9px);
+    color: #ffb3d9;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .builder-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    max-width: 680px;
+    margin-bottom: 8px;
+  }
+
+  .opt-btn {
+    background: #2a1548;
+    border: 2px solid #9d4edd;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(7px, 1.7vw, 8.5px);
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+
+  .opt-btn.selected {
+    background: #ff4d94;
+    border-color: #ffd166;
+    color: #fff;
+  }
+
+  .builder-preview {
+    background: #1d0d33;
+    border: 2px solid #ff55a3;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: clamp(7px, 1.7vw, 8.5px);
+    color: #fff3b0;
+    margin-bottom: 9px;
+    line-height: 1.45;
+    max-width: 96%;
+  }
+
+  .confirm-btn {
+    flex-shrink: 0;
+    background: linear-gradient(90deg, #ff4d94, #ff85a1);
+    border: 2px solid #ffd166;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(8.5px, 2vw, 10.5px);
+    padding: 9px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #8a1c52;
+    margin-bottom: 6px;
+  }
+
+  .confirm-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #8a1c52;
+  }
+
+  /* Controles Touch */
+  #mobile-controls {
+    display: none;
+    width: 100%;
+    max-width: 820px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 8px 4px;
+  }
+
+  @media (max-width: 840px), (pointer: coarse) {
+    #mobile-controls {
+      display: flex;
+    }
+  }
+
+  .ctrl-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    min-width: 52px;
+    height: 52px;
+    padding: 0 10px;
+    background: rgba(255, 85, 163, 0.25);
+    border: 2px solid #ff55a3;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn.swap-btn {
+    background: rgba(46, 204, 113, 0.25);
+    border-color: #2ecc71;
+    font-size: 9px;
+  }
+
+  .btn:active {
+    background: rgba(255, 85, 163, 0.65);
+    transform: scale(0.95);
+  }
+
+  .instructions {
+    margin-top: 6px;
+    font-size: 8px;
+    color: #ffb3d9;
+    text-align: center;
+    line-height: 1.55;
+    padding: 0 6px;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas" width="820" height="460"></canvas>
+
+  <!-- CAPÍTULO 2: MONTAGEM DO AÇAÍ -->
+  <div id="acai-builder">
+    <h2>CAP. 2 • BANCADA DO AÇAÍ</h2>
+    <p class="sub">Monte o açaí perfeito para vocês no mirante!</p>
+
+    <div class="builder-options" id="base-options">
+      <button type="button" class="opt-btn selected" data-group="base" data-val="Açaí Cremoso">Açaí Cremoso</button>
+      <button type="button" class="opt-btn" data-group="base" data-val="Açaí + Cupuaçu">Açaí + Cupuaçu</button>
+    </div>
+
+    <div class="builder-options" id="topping-options">
+      <button type="button" class="opt-btn selected" data-group="top" data-val="Morango">Morango</button>
+      <button type="button" class="opt-btn selected" data-group="top" data-val="Banana">Banana</button>
+      <button type="button" class="opt-btn" data-group="top" data-val="Leite Cond.">Leite Cond.</button>
+      <button type="button" class="opt-btn" data-group="top" data-val="Granola">Granola</button>
+      <button type="button" class="opt-btn" data-group="top" data-val="Chocolate">Chocolate</button>
+    </div>
+
+    <div class="builder-preview" id="acai-preview">
+      Base: Açaí Cremoso • Extras: Morango, Banana
+    </div>
+
+    <button type="button" class="confirm-btn" id="confirm-acai-btn">CONTINUAR ▶</button>
+  </div>
+</div>
+
+<div id="mobile-controls">
+  <div class="ctrl-group">
+    <button type="button" class="btn" id="btn-left">◀</button>
+    <button type="button" class="btn" id="btn-right">▶</button>
+  </div>
+  <div class="ctrl-group">
+    <button type="button" class="btn swap-btn" id="btn-swap">TROCAR</button>
+    <button type="button" class="btn" id="btn-jump">▲</button>
+  </div>
+</div>
+
+<div class="instructions">
+  ANDAR: Setas / A-D • PULAR: Espaço / W / ▲ • TROCAR: TAB ou E<br>
+  Clima vai da chuva ao pôr do sol ao se aproximar da Lauana!
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const WORLD_WIDTH = 3600;
+const GROUND_Y = 375;
+const GRAVITY = 0.55;
+
+/*
+  Estados do jogo:
+  START -> PLAYING -> BUILD_ACAI -> DIALOGUE -> CUTSCENE_KNEEL -> CUTSCENE_SHIBA -> CUTSCENE_POKEMON -> ENDING
+*/
+let gameState = 'START';
+let frameCount = 0;
+let cameraX = 0;
+let activeChar = 'MASATO';
+let dialogueIndex = 0;
+let cutsceneTimer = 0;
+let endingTimer = 0;
+let flashAlpha = 0;
+
+let weatherProgress = 0;
+let rainDrops = [];
+for (let i = 0; i < 110; i++) {
+  rainDrops.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    len: 10 + Math.random() * 10,
+    speed: 9 + Math.random() * 5
+  });
+}
+
+let speechText = '';
+let speechTimer = 0;
+let milestoneFlags = { m20: false, m45: false, m70: false, m90: false };
+
+let acaiConfig = {
+  base: 'Açaí Cremoso',
+  toppings: ['Morango', 'Banana']
+};
+let acaiStationUnlocked = false;
+let acaiBuilt = false;
+
+let audioCtx = null;
+function playSound(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'jump') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(activeChar === 'RIKI' ? 280 : 185, now);
+      osc.frequency.exponentialRampToValueAtTime(activeChar === 'RIKI' ? 560 : 410, now + 0.14);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } else if (type === 'swap' || type === 'collect') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.07);
+      osc.frequency.setValueAtTime(783.99, now + 0.14);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === 'meow') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.1);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'bark') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'magic') {
+      [440, 554.37, 659.25, 880, 1108.73].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, now + idx * 0.07);
+        g.gain.setValueAtTime(0.07, now + idx * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.16);
+        o.start(now + idx * 0.07);
+        o.stop(now + idx * 0.07 + 0.16);
+      });
+    } else if (type === 'win') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, now + idx * 0.11);
+        g.gain.setValueAtTime(0.07, now + idx * 0.11);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.15);
+        o.start(now + idx * 0.11);
+        o.stop(now + idx * 0.11 + 0.15);
+      });
+    }
+  } catch (e) {}
+}
+
+function sayMasato(text, duration = 220) {
+  speechText = text;
+  speechTimer = duration;
+}
+
+const masato = {
+  x: 110,
+  y: GROUND_Y - 54,
+  w: 36,
+  h: 54,
+  vx: 0,
+  vy: 0,
+  speed: 4.3,
+  jumpForce: -11.8,
+  grounded: false,
+  facing: 1,
+  walkFrame: 0
+};
+
+const riki = {
+  x: 165,
+  y: GROUND_Y - 24,
+  w: 26,
+  h: 24,
+  vx: 0,
+  vy: 0,
+  speed: 5.2,
+  jumpForce: -10.5,
+  grounded: false,
+  facing: 1,
+  walkFrame: 0,
+  meowTimer: 0
+};
+
+const lauana = {
+  x: 3340,
+  y: GROUND_Y - 54,
+  w: 36,
+  h: 54,
+  facing: -1
+};
+
+const pushLog = { x: 690, y: GROUND_Y - 28, w: 44, h: 28 };
+
+const platforms = [
+  { x: 320, y: 300, w: 120, h: 16 },
+  { x: 520, y: 240, w: 125, h: 16 },
+  { x: 960, y: 295, w: 130, h: 16 },
+  { x: 1180, y: 235, w: 130, h: 16 },
+  { x: 1620, y: 290, w: 135, h: 16 },
+  { x: 1850, y: 230, w: 135, h: 16 },
+  { x: 2220, y: 285, w: 130, h: 16 },
+  { x: 2680, y: 285, w: 140, h: 16 },
+  { x: 2920, y: 225, w: 140, h: 16 },
+  { x: 3140, y: 280, w: 120, h: 16 }
+];
+
+const acaiStation = { x: 2050, y: GROUND_Y - 46, w: 56, h: 46 };
+
+let items = [
+  { x: 365, y: 260, type: 'heart', collected: false },
+  { x: 570, y: 200, type: 'acai_mini', collected: false },
+  { x: 1010, y: 255, type: 'heart', collected: false },
+  { x: 1230, y: 195, type: 'acai_mini', collected: false },
+  { x: 1675, y: 250, type: 'heart', collected: false },
+  { x: 1905, y: 190, type: 'acai_mini', collected: false },
+  { x: 2735, y: 245, type: 'heart', collected: false },
+  { x: 2975, y: 185, type: 'acai_mini', collected: false }
+];
+
+let particles = [];
+let floatingHearts = [];
+
+const dialogues = [
+  {
+    speaker: 'MASATO',
+    text: 'Cheguei, Lauana! A chuva ficou pra tras e o por do sol abriu bem na sua direcao.'
+  },
+  {
+    speaker: 'RIKI (olhos verdes)',
+    text: 'Miau! *ele aponta orgulhoso para o acai e balanca o rabinho*'
+  },
+  {
+    speaker: 'LAUANA',
+    text: 'Voces chegaram! O ceu ta lindo... o que voces trouxeram?'
+  }
+];
+
+function openAcaiBuilder() {
+  gameState = 'BUILD_ACAI';
+  keys.left = false;
+  keys.right = false;
+  keys.up = false;
+  const el = document.getElementById('acai-builder');
+  el.classList.add('active');
+  el.scrollTop = 0;
+}
+
+function confirmAcaiAndContinue() {
+  acaiBuilt = true;
+  document.getElementById('acai-builder').classList.remove('active');
+  gameState = 'PLAYING';
+  playSound('collect');
+  sayMasato('Acai pronto! Agora e o Cap. 3: o ceu ta dourado e a Lauana ta logo ali!', 250);
+}
+
+function swapCharacter() {
+  if (gameState !== 'PLAYING') return;
+  activeChar = activeChar === 'MASATO' ? 'RIKI' : 'MASATO';
+  playSound('swap');
+  if (activeChar === 'RIKI') {
+    riki.meowTimer = 70;
+    playSound('meow');
+    sayMasato('Vai la, Riki! Mostra que voce manda bem na areia.', 150);
+  } else {
+    sayMasato('Voltei no comando. Bora continuar avancando!', 150);
+  }
+}
+
+function startGame() {
+  gameState = 'PLAYING';
+  playSound('collect');
+  sayMasato('Ta chovendo aqui longe... mas quanto mais perto eu chego dela, melhor fica.', 260);
+}
+
+function resetGame() {
+  masato.x = 110;
+  masato.y = GROUND_Y - masato.h;
+  masato.vx = 0;
+  masato.vy = 0;
+  masato.facing = 1;
+
+  riki.x = 165;
+  riki.y = GROUND_Y - riki.h;
+  riki.vx = 0;
+  riki.vy = 0;
+  riki.facing = 1;
+
+  pushLog.x = 690;
+  pushLog.y = GROUND_Y - pushLog.h;
+
+  activeChar = 'MASATO';
+  cameraX = 0;
+  weatherProgress = 0;
+  acaiBuilt = false;
+  dialogueIndex = 0;
+  cutsceneTimer = 0;
+  endingTimer = 0;
+  flashAlpha = 0;
+  particles = [];
+  floatingHearts = [];
+  milestoneFlags = { m20: false, m45: false, m70: false, m90: false };
+  items.forEach(it => it.collected = false);
+  document.getElementById('acai-builder').classList.remove('active');
+  gameState = 'PLAYING';
+  sayMasato('A chuva caiu de novo... vamos rumo ao por do sol com a Lauana!', 240);
+}
+
+const keys = { left: false, right: false, up: false };
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    keys.up = true;
+    if (gameState === 'START') startGame();
+    else if (gameState === 'ENDING' && endingTimer > 120) resetGame();
+  }
+  if (e.code === 'Tab' || e.code === 'KeyE') {
+    e.preventDefault();
+    swapCharacter();
+  }
+  if (e.code === 'Enter' || e.code === 'KeyF') {
+    if (gameState === 'DIALOGUE') advanceDialogue();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+});
+
+canvas.addEventListener('click', () => {
+  if (gameState === 'START') startGame();
+  else if (gameState === 'DIALOGUE') advanceDialogue();
+  else if (gameState === 'ENDING' && endingTimer > 120) resetGame();
+});
+
+function bindTouch(id, fnStart, fnEnd) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    fnStart();
+  }, { passive: false });
+  btn.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    if (fnEnd) fnEnd();
+  }, { passive: false });
+}
+
+bindTouch('btn-left', () => {
+  keys.left = true;
+  if (gameState === 'START') startGame();
+}, () => keys.left = false);
+
+bindTouch('btn-right', () => {
+  keys.right = true;
+  if (gameState === 'START') startGame();
+}, () => keys.right = false);
+
+bindTouch('btn-jump', () => {
+  keys.up = true;
+  if (gameState === 'START') startGame();
+  else if (gameState === 'DIALOGUE') advanceDialogue();
+  else if (gameState === 'ENDING' && endingTimer > 120) resetGame();
+}, () => keys.up = false);
+
+bindTouch('btn-swap', () => swapCharacter());
+
+const acaiPreviewEl = document.getElementById('acai-preview');
+function updateAcaiPreview() {
+  const topLabel = acaiConfig.toppings.length > 0 ? acaiConfig.toppings.join(', ') : 'Sem extras';
+  acaiPreviewEl.textContent = `Base: ${acaiConfig.base} • Extras: ${topLabel}`;
+}
+
+document.querySelectorAll('.opt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.group;
+    const val = btn.dataset.val;
+    if (group === 'base') {
+      document.querySelectorAll('.opt-btn[data-group="base"]').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      acaiConfig.base = val;
+    } else if (group === 'top') {
+      btn.classList.toggle('selected');
+      const idx = acaiConfig.toppings.indexOf(val);
+      if (idx >= 0) acaiConfig.toppings.splice(idx, 1);
+      else acaiConfig.toppings.push(val);
+    }
+    updateAcaiPreview();
+    playSound('collect');
+  });
+});
+
+document.getElementById('confirm-acai-btn').addEventListener('click', confirmAcaiAndContinue);
+
+function advanceDialogue() {
+  dialogueIndex++;
+  playSound('collect');
+  if (dialogueIndex >= dialogues.length) {
+    // Inicia cena: Masato fica de joelhos para a Lauana
+    gameState = 'CUTSCENE_KNEEL';
+    cutsceneTimer = 0;
+    masato.x = lauana.x - 42;
+    masato.y = GROUND_Y - masato.h;
+    masato.facing = 1;
+    lauana.facing = -1;
+    playSound('magic');
+  }
+}
+
+// ==========================================
+// DESENHO PIXEL ART
+// ==========================================
+function drawPixelRect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function lerpColor(hexA, hexB, t) {
+  const clamp = Math.max(0, Math.min(1, t));
+  const a = parseInt(hexA.slice(1), 16);
+  const b = parseInt(hexB.slice(1), 16);
+  const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+  const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+  const r = Math.round(rA + (rB - rA) * clamp);
+  const g = Math.round(gA + (gB - gA) * clamp);
+  const bl = Math.round(bA + (bB - bA) * clamp);
+  return `rgb(${r},${g},${bl})`;
+}
+
+// Masato (em pé ou de joelhos)
+function drawMasato(x, y, facing, walkFrame, isActive, isKneeling) {
+  ctx.save();
+  ctx.translate(Math.round(x + 18), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const kneelShift = isKneeling ? 14 : 0;
+  const bob = isKneeling ? 0 : Math.sin(walkFrame * 0.3) * 2;
+  drawPixelRect(-12, 52, 24, 4, 'rgba(0,0,0,0.35)');
+
+  if (isKneeling) {
+    // Perna apoiada no chão + joelho dobrado
+    drawPixelRect(-8, 42, 14, 6, '#5a4e47');
+    drawPixelRect(-10, 46, 9, 6, '#ffffff');
+    drawPixelRect(-2, 34, 8, 10, '#6e6057');
+    drawPixelRect(2, 44, 9, 6, '#ffffff');
+  } else {
+    const legOffset = Math.sin(walkFrame * 0.3) * 4;
+    drawPixelRect(-8 - legOffset, 36, 7, 14, '#5a4e47');
+    drawPixelRect(-8 - legOffset, 48, 9, 6, '#ffffff');
+    drawPixelRect(-8 - legOffset, 52, 9, 2, '#222222');
+
+    drawPixelRect(1 + legOffset, 36, 7, 14, '#6e6057');
+    drawPixelRect(3 + legOffset, 41, 4, 4, '#a8d8ea');
+    drawPixelRect(1 + legOffset, 48, 9, 6, '#ffffff');
+    drawPixelRect(1 + legOffset, 52, 9, 2, '#222222');
+  }
+
+  // Tronco (Camisa Verde)
+  drawPixelRect(-9, 21 + bob + kneelShift, 18, 16, '#1ea84c');
+  drawPixelRect(-9, 21 + bob + kneelShift, 18, 3, '#158038');
+
+  // Cabeça
+  drawPixelRect(-10, 4 + bob + kneelShift, 20, 18, '#ffd5b4');
+  drawPixelRect(4, 11 + bob + kneelShift, 3, 5, '#111111');
+  drawPixelRect(5, 12 + bob + kneelShift, 1, 2, '#ffffff');
+
+  // Cabelo preto + mecha vermelha
+  drawPixelRect(-12, 0 + bob + kneelShift, 24, 8, '#18181c');
+  drawPixelRect(-14, 4 + bob + kneelShift, 4, 11, '#18181c');
+  drawPixelRect(-10, -3 + bob + kneelShift, 18, 4, '#18181c');
+  drawPixelRect(-6, -5 + bob + kneelShift, 10, 3, '#18181c');
+  drawPixelRect(1, 3 + bob + kneelShift, 9, 4, '#e62238');
+  drawPixelRect(4, 6 + bob + kneelShift, 7, 3, '#e62238');
+
+  // Braço (estendido oferecendo o açaí quando de joelhos)
+  if (isKneeling) {
+    drawPixelRect(4, 24 + kneelShift, 14, 5, '#1ea84c');
+    drawPixelRect(17, 24 + kneelShift, 5, 5, '#ffd5b4');
+  } else {
+    const legOffset = Math.sin(walkFrame * 0.3) * 4;
+    const armSwing = -legOffset * 0.8;
+    drawPixelRect(-3 + armSwing, 23 + bob, 6, 7, '#1ea84c');
+    drawPixelRect(-3 + armSwing, 30 + bob, 6, 5, '#ffd5b4');
+    drawPixelRect(-3 + armSwing, 32 + bob, 6, 2, '#ffffff');
+  }
+
+  ctx.restore();
+
+  if (isActive && gameState === 'PLAYING') {
+    const pulse = Math.sin(frameCount * 0.15) * 2;
+    drawPixelRect(Math.round(x + 14), Math.round(y - 16 + pulse), 8, 4, '#2ecc71');
+    drawPixelRect(Math.round(x + 16), Math.round(y - 12 + pulse), 4, 3, '#2ecc71');
+  }
+}
+
+// Shiba Inu com coleira opcional
+function drawShibaInu(x, y, facing, frame, hasCollar) {
+  ctx.save();
+  ctx.translate(Math.round(x + 18), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const bob = Math.abs(Math.sin(frame * 0.25)) * 2;
+  drawPixelRect(-14, 34, 28, 4, 'rgba(0,0,0,0.35)');
+
+  // Cauda enroladinha caramelo/creme
+  const wag = Math.sin(frame * 0.3) * 3;
+  drawPixelRect(-16, 12 - bob + wag, 6, 6, '#e07a22');
+  drawPixelRect(-18, 9 - bob + wag, 5, 5, '#fff3d6');
+
+  // Patinhas creme
+  drawPixelRect(-10, 26 - bob, 5, 8, '#fff3d6');
+  drawPixelRect(6, 26 - bob, 5, 8, '#fff3d6');
+
+  // Corpo caramelo (Shiba)
+  drawPixelRect(-12, 14 - bob, 24, 14, '#e07a22');
+  drawPixelRect(-8, 22 - bob, 16, 6, '#fff3d6');
+
+  // Coleira colocada pela Lauana
+  if (hasCollar) {
+    drawPixelRect(2, 11 - bob, 11, 4, '#ff2a6d');
+    drawPixelRect(11, 14 - bob, 4, 4, '#ffd166'); // Pingente dourado
+  }
+
+  // Cabeça Shiba Inu
+  drawPixelRect(1, 2 - bob, 16, 14, '#e07a22');
+  drawPixelRect(4, 9 - bob, 13, 7, '#fff3d6'); // Focinho creme
+  // Orelhas triangulares
+  drawPixelRect(2, -3 - bob, 4, 5, '#c85a12');
+  drawPixelRect(11, -3 - bob, 4, 5, '#c85a12');
+  // Olhos e focinho
+  drawPixelRect(8, 6 - bob, 2, 3, '#111');
+  drawPixelRect(14, 6 - bob, 2, 3, '#111');
+  drawPixelRect(15, 10 - bob, 3, 2, '#111');
+
+  ctx.restore();
+}
+
+function drawLauana(x, y, facing, frame) {
+  ctx.save();
+  ctx.translate(Math.round(x + 18), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const bob = Math.sin(frame * 0.1) * 1.5;
+  drawPixelRect(-12, 52, 24, 4, 'rgba(0,0,0,0.35)');
+
+  drawPixelRect(-7, 38, 6, 12, '#ffd5b4');
+  drawPixelRect(2, 38, 6, 12, '#ffd5b4');
+  drawPixelRect(-7, 43, 6, 7, '#ffffff');
+  drawPixelRect(2, 43, 6, 7, '#ffffff');
+  drawPixelRect(-7, 43, 6, 2, '#ff4d94');
+  drawPixelRect(2, 43, 6, 2, '#ff4d94');
+  drawPixelRect(-7, 50, 8, 4, '#ffffff');
+  drawPixelRect(2, 50, 8, 4, '#ffffff');
+  drawPixelRect(-7, 52, 8, 2, '#ff4d94');
+  drawPixelRect(2, 52, 8, 2, '#ff4d94');
+
+  drawPixelRect(-8, 34 + bob, 17, 5, '#ff4d94');
+  drawPixelRect(-8, 21 + bob, 17, 14, '#2b7de9');
+  drawPixelRect(-5, 21 + bob, 10, 3, '#ff4d94');
+
+  drawPixelRect(-7, 22 + bob, 3, 13, '#ff4d94');
+  drawPixelRect(-11, 31 + bob, 8, 8, '#3898ec');
+  drawPixelRect(-9, 33 + bob, 4, 4, '#ffffff');
+
+  drawPixelRect(-12, 3 + bob, 24, 21, '#c91e4a');
+  drawPixelRect(-14, 15 + bob, 5, 9, '#c91e4a');
+  drawPixelRect(10, 15 + bob, 5, 9, '#c91e4a');
+
+  drawPixelRect(-9, 5 + bob, 18, 16, '#ffd5b4');
+  drawPixelRect(3, 15 + bob, 4, 2, '#ff75a0');
+
+  drawPixelRect(4, 11 + bob, 3, 5, '#111111');
+  drawPixelRect(5, 12 + bob, 1, 2, '#ffffff');
+
+  drawPixelRect(-10, 1 + bob, 20, 6, '#e02454');
+  drawPixelRect(-10, 6 + bob, 4, 9, '#e02454');
+  drawPixelRect(6, 6 + bob, 4, 6, '#e02454');
+
+  drawPixelRect(-6, -2 + bob, 11, 6, '#555b6e');
+  drawPixelRect(-4, -1 + bob, 7, 4, '#8990a2');
+
+  drawPixelRect(-2, 23 + bob, 5, 6, '#2b7de9');
+  drawPixelRect(-2, 29 + bob, 5, 4, '#ffd5b4');
+
+  ctx.restore();
+}
+
+function drawRiki(x, y, facing, walkFrame, isActive, showMeow) {
+  ctx.save();
+  ctx.translate(Math.round(x + 13), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const bob = Math.abs(Math.sin(walkFrame * 0.4)) * 2;
+  drawPixelRect(-10, 22, 20, 3, 'rgba(0,0,0,0.35)');
+
+  const tailWag = Math.sin(frameCount * 0.15) * 3;
+  drawPixelRect(-13, 8 + tailWag, 4, 8, '#141418');
+  drawPixelRect(-15, 5 + tailWag, 3, 5, '#141418');
+
+  drawPixelRect(-9, 10 - bob, 18, 10, '#141418');
+
+  const pawOffset = Math.sin(walkFrame * 0.4) * 2;
+  drawPixelRect(-7 - pawOffset, 19 - bob, 4, 5, '#141418');
+  drawPixelRect(4 + pawOffset, 19 - bob, 4, 5, '#141418');
+
+  drawPixelRect(1, 3 - bob, 13, 11, '#141418');
+  drawPixelRect(2, 0 - bob, 3, 4, '#141418');
+  drawPixelRect(10, 0 - bob, 3, 4, '#141418');
+  drawPixelRect(3, 1 - bob, 1, 2, '#ff85a2');
+
+  drawPixelRect(6, 7 - bob, 3, 3, '#2ecc71');
+  drawPixelRect(11, 7 - bob, 3, 3, '#2ecc71');
+  drawPixelRect(7, 7 - bob, 1, 1, '#ffffff');
+  drawPixelRect(12, 7 - bob, 1, 1, '#ffffff');
+
+  ctx.restore();
+
+  if (isActive && gameState === 'PLAYING') {
+    const pulse = Math.sin(frameCount * 0.15) * 2;
+    drawPixelRect(Math.round(x + 9), Math.round(y - 16 + pulse), 8, 4, '#2ecc71');
+    drawPixelRect(Math.round(x + 11), Math.round(y - 12 + pulse), 4, 3, '#2ecc71');
+  }
+
+  if (showMeow > 0) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(x - 6), Math.round(y - 26), 46, 15);
+    ctx.fillStyle = '#111111';
+    ctx.font = '8px "Press Start 2P"';
+    ctx.fillText('Miau!', Math.round(x - 2), Math.round(y - 15));
+  }
+}
+
+// Chameleon em pixel art
+function drawChameleon(x, y, facing, frame) {
+  ctx.save();
+  ctx.translate(Math.round(x + 18), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const bob = Math.sin(frame * 0.18) * 2;
+  drawPixelRect(-12, 42, 24, 4, 'rgba(0,0,0,0.35)');
+
+  // Cauda longa com ponta de chama
+  drawPixelRect(-18, 26 - bob, 10, 5, '#e85d04');
+  drawPixelRect(-22, 21 - bob, 6, 6, '#ff9f1c');
+  drawPixelRect(-20, 18 - bob, 4, 4, '#ffbe0b');
+
+  // Pernas e corpo laranja
+  drawPixelRect(-8, 32 - bob, 6, 10, '#e85d04');
+  drawPixelRect(4, 32 - bob, 6, 10, '#e85d04');
+  drawPixelRect(-10, 18 - bob, 20, 16, '#f48c06');
+  drawPixelRect(-6, 22 - bob, 12, 11, '#ffba08'); // Barriga amarela
+
+  // Cabeça e chifre de Chameleon
+  drawPixelRect(-2, 6 - bob, 16, 14, '#f48c06');
+  drawPixelRect(10, 1 - bob, 4, 6, '#e85d04'); // Chifre
+  drawPixelRect(6, 9 - bob, 3, 4, '#111');
+  drawPixelRect(7, 10 - bob, 1, 1, '#fff');
+
+  ctx.restore();
+}
+
+// Pikachu em pixel art
+function drawPikachu(x, y, facing, frame, isSparking) {
+  ctx.save();
+  ctx.translate(Math.round(x + 15), Math.round(y));
+  if (facing === -1) ctx.scale(-1, 1);
+
+  const bob = Math.abs(Math.sin(frame * 0.22)) * 2;
+  drawPixelRect(-11, 34, 22, 4, 'rgba(0,0,0,0.35)');
+
+  // Cauda em raio amarela
+  drawPixelRect(-15, 18 - bob, 6, 4, '#f7c900');
+  drawPixelRect(-18, 12 - bob, 5, 7, '#f7c900');
+  drawPixelRect(-22, 7 - bob, 6, 6, '#f7c900');
+
+  // Corpo amarelo
+  drawPixelRect(-10, 16 - bob, 20, 16, '#ffd60a');
+  drawPixelRect(-8, 31 - bob, 5, 3, '#ffd60a');
+  drawPixelRect(3, 31 - bob, 5, 3, '#ffd60a');
+
+  // Cabeça e orelhas com ponta preta
+  drawPixelRect(-9, 5 - bob, 19, 13, '#ffd60a');
+  drawPixelRect(-7, -6 - bob, 4, 11, '#ffd60a');
+  drawPixelRect(4, -6 - bob, 4, 11, '#ffd60a');
+  drawPixelRect(-7, -6 - bob, 4, 4, '#1b1b1e');
+  drawPixelRect(4, -6 - bob, 4, 4, '#1b1b1e');
+
+  // Olhos, bochechas vermelhas e nariz
+  drawPixelRect(-3, 9 - bob, 2, 3, '#111');
+  drawPixelRect(5, 9 - bob, 2, 3, '#111');
+  drawPixelRect(-7, 12 - bob, 3, 3, '#ff2a55');
+  drawPixelRect(8, 12 - bob, 3, 3, '#ff2a55');
+  drawPixelRect(1, 11 - bob, 2, 1, '#111');
+
+  if (isSparking) {
+    drawPixelRect(-16, 4 - bob, 4, 4, '#fff3b0');
+    drawPixelRect(16, 6 - bob, 4, 4, '#fff3b0');
+  }
+
+  ctx.restore();
+}
+
+function drawPixelHeart(x, y, scale, color = '#ff3b7f') {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  const pattern = [
+    "01100110",
+    "11111111",
+    "11111111",
+    "11111111",
+    "01111110",
+    "00111100",
+    "00011000"
+  ];
+  for (let r = 0; r < pattern.length; r++) {
+    for (let c = 0; c < pattern[r].length; c++) {
+      if (pattern[r][c] === '1') {
+        ctx.fillStyle = (r === 1 && c === 2) ? '#ffffff' : color;
+        ctx.fillRect(c * 3, r * 3, 3, 3);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawAcaiCup(x, y, bobOffset = 0) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y + bobOffset));
+  drawPixelRect(2, 12, 20, 8, '#f5f5f5');
+  drawPixelRect(4, 20, 16, 3, '#dcdcdc');
+  drawPixelRect(2, 7, 20, 6, '#4a0e4e');
+  drawPixelRect(4, 4, 16, 4, '#7b2cbf');
+  drawPixelRect(5, 3, 5, 3, '#ffe135');
+  drawPixelRect(12, 2, 5, 4, '#ff2a55');
+  drawPixelRect(17, 0, 3, 8, '#ff55a3');
+  ctx.restore();
+}
+
+// ==========================================
+// CENÁRIOS: PRAIA / PÔR DO SOL E MUNDO POKÉMON
+// ==========================================
+function drawDynamicBeach() {
+  const c1 = lerpColor('#23273a', '#2b1055', weatherProgress);
+  const c2 = lerpColor('#353b54', '#7b2cbf', weatherProgress);
+  const c3 = lerpColor('#4a526e', '#d90467', weatherProgress);
+  const c4 = lerpColor('#5c6682', '#f77f00', weatherProgress);
+  const c5 = lerpColor('#74809c', '#fcbf49', weatherProgress);
+
+  const bands = [
+    { h: 80, color: c1 },
+    { h: 80, color: c2 },
+    { h: 75, color: c3 },
+    { h: 70, color: c4 },
+    { h: 70, color: c5 }
+  ];
+
+  let yPos = 0;
+  bands.forEach(b => {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(0, yPos, canvas.width, b.h);
+    yPos += b.h;
+  });
+
+  if (weatherProgress > 0.15) {
+    const sunAlpha = Math.min(1, (weatherProgress - 0.15) / 0.85);
+    const sunX = 590 - cameraX * 0.03;
+    const sunY = 250 - weatherProgress * 30;
+    ctx.save();
+    ctx.globalAlpha = sunAlpha;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff3b0';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = lerpColor('#1f2d3d', '#1d4e89', weatherProgress);
+  ctx.fillRect(0, 285, canvas.width, 45);
+
+  ctx.fillStyle = lerpColor('#4a607a', '#4ea8de', weatherProgress);
+  ctx.fillRect(0, 322, canvas.width, 12);
+  ctx.fillStyle = '#caf0f8';
+  const wave = Math.sin(frameCount * 0.06) * 4;
+  ctx.fillRect(0, 331 + wave, canvas.width, 4);
+
+  ctx.fillStyle = lerpColor('#6e6259', '#f4a261', weatherProgress);
+  ctx.fillRect(0, 335, canvas.width, 42);
+  ctx.fillStyle = lerpColor('#544a43', '#e76f51', weatherProgress);
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+  for (let i = 0; i < 10; i++) {
+    const tx = i * 420 + 170 - cameraX;
+    if (tx > -100 && tx < canvas.width + 100) {
+      drawPixelRect(tx, GROUND_Y - 125, 11, 125, '#5c3a21');
+      ctx.fillStyle = lerpColor('#263832', '#1b4332', weatherProgress);
+      drawPixelRect(tx - 40, GROUND_Y - 132, 90, 10, ctx.fillStyle);
+      drawPixelRect(tx - 28, GROUND_Y - 142, 66, 10, ctx.fillStyle);
+    }
+  }
+
+  const rainIntensity = Math.max(0, 1 - weatherProgress * 1.15);
+  if (rainIntensity > 0.02) {
+    ctx.strokeStyle = `rgba(173, 216, 255, ${0.55 * rainIntensity})`;
+    ctx.lineWidth = 2;
+    const count = Math.floor(rainDrops.length * rainIntensity);
+    for (let i = 0; i < count; i++) {
+      const d = rainDrops[i];
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 3, d.y + d.len);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawPokemonWorldBackground() {
+  // Céu azul claro do mundo Pokémon
+  ctx.fillStyle = '#5bc0eb';
+  ctx.fillRect(0, 0, canvas.width, 210);
+  ctx.fillStyle = '#9be564';
+  ctx.fillRect(0, 210, canvas.width, 75);
+
+  // Nuvens fofas
+  ctx.fillStyle = '#ffffff';
+  [120, 410, 660].forEach((nx, i) => {
+    const ny = 55 + (i % 2) * 25;
+    drawPixelRect(nx, ny, 76, 18, '#ffffff');
+    drawPixelRect(nx + 14, ny - 10, 46, 12, '#ffffff');
+  });
+
+  // Colinas verdes em pixel art
+  ctx.fillStyle = '#38b000';
+  ctx.beginPath();
+  ctx.arc(170, 285, 110, Math.PI, 0);
+  ctx.arc(580, 285, 130, Math.PI, 0);
+  ctx.fill();
+
+  // Gramado e trilha
+  ctx.fillStyle = '#70e000';
+  ctx.fillRect(0, 280, canvas.width, 95);
+  ctx.fillStyle = '#f4d35e';
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+  // Pokébola decorativa ao fundo
+  const px = 410, py = 125;
+  ctx.fillStyle = '#e63946';
+  ctx.beginPath();
+  ctx.arc(px, py, 24, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(px, py, 24, 0, Math.PI);
+  ctx.fill();
+  drawPixelRect(px - 24, py - 3, 48, 6, '#1b1b1e');
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(px, py, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1b1b1e';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+// ==========================================
+// ATUALIZAÇÃO DA LÓGICA
+// ==========================================
+function update() {
+  frameCount++;
+  if (speechTimer > 0) speechTimer--;
+  if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.04);
+
+  rainDrops.forEach(d => {
+    d.x -= 2.2;
+    d.y += d.speed;
+    if (d.y > GROUND_Y) {
+      d.y = -15;
+      d.x = Math.random() * (canvas.width + 80);
+    }
+  });
+
+  if (gameState === 'PLAYING') {
+    const ctrl = activeChar === 'MASATO' ? masato : riki;
+
+    if (keys.left) {
+      ctrl.vx = -ctrl.speed;
+      ctrl.facing = -1;
+      ctrl.walkFrame++;
+    } else if (keys.right) {
+      ctrl.vx = ctrl.speed;
+      ctrl.facing = 1;
+      ctrl.walkFrame++;
+    } else {
+      ctrl.vx = 0;
+      ctrl.walkFrame = 0;
+    }
+
+    if (keys.up && ctrl.grounded) {
+      ctrl.vy = ctrl.jumpForce;
+      ctrl.grounded = false;
+      playSound('jump');
+    }
+
+    ctrl.vy += GRAVITY;
+    ctrl.x += ctrl.vx;
+    ctrl.y += ctrl.vy;
+
+    if (ctrl.x < 10) ctrl.x = 10;
+    if (ctrl.x > WORLD_WIDTH - 60) ctrl.x = WORLD_WIDTH - 60;
+
+    ctrl.grounded = false;
+    if (ctrl.y + ctrl.h >= GROUND_Y) {
+      ctrl.y = GROUND_Y - ctrl.h;
+      ctrl.vy = 0;
+      ctrl.grounded = true;
+    }
+
+    if (ctrl.vy >= 0) {
+      platforms.forEach(p => {
+        if (
+          ctrl.x + ctrl.w - 6 > p.x &&
+          ctrl.x + 6 < p.x + p.w &&
+          ctrl.y + ctrl.h >= p.y &&
+          ctrl.y + ctrl.h <= p.y + p.h + 10
+        ) {
+          ctrl.y = p.y - ctrl.h;
+          ctrl.vy = 0;
+          ctrl.grounded = true;
+        }
+      });
+    }
+
+    if (
+      masato.x + masato.w > pushLog.x &&
+      masato.x < pushLog.x + pushLog.w &&
+      masato.y + masato.h > pushLog.y
+    ) {
+      if (masato.facing === 1) pushLog.x += 2.6;
+      else pushLog.x -= 2.6;
+      if (pushLog.x < 640) pushLog.x = 640;
+      if (pushLog.x > 890) pushLog.x = 890;
+    }
+
+    if (activeChar === 'MASATO') {
+      const tx = masato.x - masato.facing * 42;
+      const dx = tx - riki.x;
+      if (Math.abs(dx) > 6) {
+        riki.x += dx * 0.08;
+        riki.facing = dx > 0 ? 1 : -1;
+        riki.walkFrame++;
+      } else {
+        riki.walkFrame = 0;
+      }
+      const ty = masato.y + masato.h - riki.h;
+      riki.y += (ty - riki.y) * 0.14;
+    } else {
+      const tx = riki.x - riki.facing * 48;
+      const dx = tx - masato.x;
+      if (Math.abs(dx) > 8) {
+        masato.x += dx * 0.05;
+        masato.facing = dx > 0 ? 1 : -1;
+        masato.walkFrame++;
+      } else {
+        masato.walkFrame = 0;
+      }
+      masato.vy += GRAVITY;
+      masato.y += masato.vy;
+      if (masato.y + masato.h >= GROUND_Y) {
+        masato.y = GROUND_Y - masato.h;
+        masato.vy = 0;
+      }
+    }
+
+    if (riki.meowTimer > 0) riki.meowTimer--;
+    if (Math.random() < 0.0025 && riki.meowTimer === 0) {
+      riki.meowTimer = 85;
+      playSound('meow');
+    }
+
+    items.forEach(it => {
+      if (!it.collected) {
+        const d1 = Math.hypot((masato.x + 18) - (it.x + 12), (masato.y + 27) - (it.y + 12));
+        const d2 = Math.hypot((riki.x + 13) - (it.x + 12), (riki.y + 12) - (it.y + 12));
+        if (d1 < 34 || d2 < 28) {
+          it.collected = true;
+          playSound('collect');
+          for (let i = 0; i < 8; i++) {
+            particles.push({
+              x: it.x + 12,
+              y: it.y + 12,
+              vx: (Math.random() - 0.5) * 4,
+              vy: (Math.random() - 0.5) * 4 - 2,
+              life: 24,
+              color: it.type === 'acai_mini' ? '#c77dff' : '#ff4d94'
+            });
+          }
+        }
+      }
+    });
+
+    const leaderX = Math.max(masato.x, riki.x);
+    weatherProgress = Math.max(0, Math.min(1, (leaderX - 150) / (lauana.x - 320)));
+
+    if (weatherProgress >= 0.22 && !milestoneFlags.m20) {
+      milestoneFlags.m20 = true;
+      sayMasato('A chuva ja ta diminuindo... o clima ta mudando conforme eu chego perto.', 220);
+    } else if (weatherProgress >= 0.48 && !milestoneFlags.m45) {
+      milestoneFlags.m45 = true;
+      sayMasato('Olha isso, Riki! As nuvens cinzas tao abrindo pro por do sol.', 220);
+    } else if (weatherProgress >= 0.72 && !milestoneFlags.m70) {
+      milestoneFlags.m70 = true;
+      sayMasato('O ceu ta ficando dourado e rosa... quase la!', 220);
+    } else if (weatherProgress >= 0.90 && !milestoneFlags.m90) {
+      milestoneFlags.m90 = true;
+      sayMasato('Eu vejo a Lauana ali na frente! A chuva sumiu de vez.', 220);
+    }
+
+    acaiStationUnlocked = leaderX >= 1450;
+    if (acaiStationUnlocked && !acaiBuilt) {
+      const distStation = Math.hypot((leaderX + 18) - (acaiStation.x + 28), (GROUND_Y - 25) - (acaiStation.y + 20));
+      if (distStation < 48) {
+        openAcaiBuilder();
+      }
+    }
+
+    if (Math.abs(leaderX - lauana.x) < 46) {
+      if (!acaiBuilt) {
+        sayMasato('Passa na bancada do acai antes de falar com ela!', 200);
+        if (leaderX > lauana.x - 45) {
+          masato.x = lauana.x - 50;
+          riki.x = lauana.x - 85;
+        }
+      } else {
+        gameState = 'DIALOGUE';
+        dialogueIndex = 0;
+        masato.x = lauana.x - 42;
+        masato.y = GROUND_Y - masato.h;
+        masato.facing = 1;
+        riki.x = masato.x - 42;
+        riki.y = GROUND_Y - riki.h;
+        riki.facing = 1;
+        playSound('collect');
+      }
+    }
+
+    cameraX = leaderX - canvas.width * 0.34;
+    if (cameraX < 0) cameraX = 0;
+    if (cameraX > WORLD_WIDTH - canvas.width) cameraX = WORLD_WIDTH - canvas.width;
+  } else if (gameState === 'CUTSCENE_KNEEL') {
+    cutsceneTimer++;
+    if (cutsceneTimer === 150) {
+      gameState = 'CUTSCENE_SHIBA';
+      cutsceneTimer = 0;
+      flashAlpha = 0.85;
+      playSound('bark');
+      for (let i = 0; i < 18; i++) {
+        particles.push({
+          x: masato.x + 18,
+          y: GROUND_Y - 24,
+          vx: (Math.random() - 0.5) * 5,
+          vy: (Math.random() - 0.5) * 5 - 1.5,
+          life: 32,
+          color: i % 2 === 0 ? '#ffd166' : '#ff55a3'
+        });
+      }
+    }
+  } else if (gameState === 'CUTSCENE_SHIBA') {
+    cutsceneTimer++;
+    if (cutsceneTimer === 95) {
+      playSound('collect');
+      for (let i = 0; i < 12; i++) {
+        floatingHearts.push({
+          x: masato.x + 18 + (Math.random() - 0.5) * 35,
+          y: GROUND_Y - 30,
+          vy: -1.4 - Math.random(),
+          scale: 0.8
+        });
+      }
+    }
+    if (cutsceneTimer === 210) {
+      // Teletransporte para o Mundo Pokémon com Lauana e Riki
+      gameState = 'CUTSCENE_POKEMON';
+      cutsceneTimer = 0;
+      flashAlpha = 1;
+      playSound('magic');
+    }
+    floatingHearts.forEach(h => h.y += h.vy);
+  } else if (gameState === 'CUTSCENE_POKEMON') {
+    cutsceneTimer++;
+    if (cutsceneTimer === 110) {
+      // Chameleon e Pikachu fazem você voltar ao normal
+      flashAlpha = 0.9;
+      playSound('magic');
+      for (let i = 0; i < 24; i++) {
+        particles.push({
+          x: 345,
+          y: GROUND_Y - 28,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6 - 1,
+          life: 35,
+          color: i % 2 === 0 ? '#ffd60a' : '#ff7b00'
+        });
+      }
+    }
+    if (cutsceneTimer === 240) {
+      gameState = 'ENDING';
+      endingTimer = 0;
+      playSound('win');
+    }
+  } else if (gameState === 'ENDING') {
+    endingTimer++;
+    if (endingTimer % 12 === 0) {
+      floatingHearts.push({
+        x: 420 + (Math.random() - 0.5) * 100,
+        y: GROUND_Y - 25,
+        vy: -1.5 - Math.random(),
+        scale: 0.85 + Math.random() * 0.7
+      });
+    }
+    floatingHearts.forEach(h => h.y += h.vy);
+  }
+
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+  });
+  particles = particles.filter(p => p.life > 0);
+}
+
+// ==========================================
+// RENDERIZAÇÃO
+// ==========================================
+function getCurrentChapterLabel() {
+  if (gameState === 'CUTSCENE_KNEEL' || gameState === 'CUTSCENE_SHIBA') return 'CENA: SHIBA & COLEIRA';
+  if (gameState === 'CUTSCENE_POKEMON') return 'MUNDO POKEMON';
+  if (gameState === 'ENDING') return 'FINAL FELIZ';
+  const leaderX = Math.max(masato.x, riki.x);
+  if (leaderX < 1450) return 'CAP. 1: CHUVA & CAMINHO';
+  if (!acaiBuilt) return 'CAP. 2: MONTAR O ACAI';
+  return 'CAP. 3: POR DO SOL';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const isPokemonScene = (gameState === 'CUTSCENE_POKEMON' || gameState === 'ENDING');
+
+  if (isPokemonScene) {
+    drawPokemonWorldBackground();
+    // Lauana, Masato (de volta ao normal), Riki, Chameleon e Pikachu
+    drawLauana(450, GROUND_Y - 54, -1, frameCount);
+    drawMasato(385, GROUND_Y - 54, 1, 0, false, false);
+    drawRiki(340, GROUND_Y - 24, 1, 0, false, cutsceneTimer > 120 ? 60 : 0);
+    drawAcaiCup(422, GROUND_Y - 24, 0);
+
+    drawChameleon(545, GROUND_Y - 46, -1, frameCount);
+    drawPikachu(265, GROUND_Y - 38, 1, frameCount, cutsceneTimer >= 95 && cutsceneTimer < 165);
+
+    if (gameState === 'CUTSCENE_POKEMON') {
+      ctx.fillStyle = 'rgba(19, 8, 34, 0.88)';
+      ctx.fillRect(75, 22, canvas.width - 150, 56);
+      ctx.strokeStyle = '#ffd60a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(75, 22, canvas.width - 150, 56);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd60a';
+      ctx.font = '9px "Press Start 2P"';
+      if (cutsceneTimer < 110) {
+        ctx.fillText('TELETRANSPORTE: VOCES E O RIKI NO MUNDO POKEMON!', canvas.width / 2, 44);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '8px "Press Start 2P"';
+        ctx.fillText('Chameleon e Pikachu estao preparando um efeito...', canvas.width / 2, 63);
+      } else {
+        ctx.fillText('CHAMELEON & PIKACHU USARAM SUA ENERGIA!', canvas.width / 2, 44);
+        ctx.fillStyle = '#2ecc71';
+        ctx.font = '8px "Press Start 2P"';
+        ctx.fillText('Voce voltou ao normal! Hora do final feliz!', canvas.width / 2, 63);
+      }
+      ctx.textAlign = 'left';
+    }
+  } else {
+    drawDynamicBeach();
+
+    ctx.save();
+    ctx.translate(-Math.round(cameraX), 0);
+
+    platforms.forEach(p => {
+      drawPixelRect(p.x, p.y, p.w, p.h, '#7f4f24');
+      drawPixelRect(p.x, p.y, p.w, 4, '#b08968');
+      drawPixelRect(p.x + 12, p.y + p.h, 8, GROUND_Y - (p.y + p.h), '#582f0e');
+      drawPixelRect(p.x + p.w - 20, p.y + p.h, 8, GROUND_Y - (p.y + p.h), '#582f0e');
+    });
+
+    drawPixelRect(pushLog.x, pushLog.y, pushLog.w, pushLog.h, '#6f4518');
+    drawPixelRect(pushLog.x, pushLog.y, pushLog.w, 5, '#9c6644');
+    drawPixelRect(pushLog.x + 10, pushLog.y + 6, 4, 16, '#432818');
+    drawPixelRect(pushLog.x + 28, pushLog.y + 6, 4, 16, '#432818');
+
+    drawPixelRect(acaiStation.x, acaiStation.y + 18, acaiStation.w, 28, '#5a189a');
+    drawPixelRect(acaiStation.x - 4, acaiStation.y + 12, acaiStation.w + 8, 8, '#c77dff');
+    drawAcaiCup(acaiStation.x + 16, acaiStation.y - 8, Math.sin(frameCount * 0.08) * 2);
+
+    items.forEach(it => {
+      if (!it.collected) {
+        const bob = Math.sin(frameCount * 0.08) * 4;
+        if (it.type === 'acai_mini') drawAcaiCup(it.x, it.y, bob);
+        else drawPixelHeart(it.x, it.y + bob, 1);
+      }
+    });
+
+    drawLauana(lauana.x, lauana.y, lauana.facing, frameCount);
+    drawRiki(riki.x, riki.y, riki.facing, riki.walkFrame, activeChar === 'RIKI', riki.meowTimer);
+
+    if (gameState === 'CUTSCENE_KNEEL') {
+      drawMasato(masato.x, masato.y, 1, 0, false, true);
+      drawAcaiCup(masato.x + 34, GROUND_Y - 24, 0);
+    } else if (gameState === 'CUTSCENE_SHIBA') {
+      const hasCollar = cutsceneTimer >= 90;
+      drawShibaInu(masato.x, GROUND_Y - 38, 1, frameCount, hasCollar);
+    } else {
+      drawMasato(masato.x, masato.y, masato.facing, masato.walkFrame, activeChar === 'MASATO', false);
+    }
+
+    if (speechTimer > 0 && gameState === 'PLAYING') {
+      const bx = Math.max(20, Math.min(WORLD_WIDTH - 340, masato.x - 110));
+      const by = masato.y - 54;
+      ctx.fillStyle = 'rgba(19, 8, 34, 0.9)';
+      ctx.fillRect(bx, by, 320, 36);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, 320, 36);
+
+      ctx.fillStyle = '#fff3b0';
+      ctx.font = '8px "Press Start 2P"';
+      const words = speechText.split(' ');
+      let line1 = '', line2 = '';
+      for (const w of words) {
+        if ((line1 + ' ' + w).trim().length <= 36) line1 = (line1 + ' ' + w).trim();
+        else line2 = (line2 + ' ' + w).trim();
+      }
+      ctx.fillText(line1, bx + 10, by + 15);
+      if (line2) ctx.fillText(line2, bx + 10, by + 28);
+    }
+
+    ctx.restore();
+  }
+
+  // Legendas das cenas de joelhos e Shiba Inu
+  if (gameState === 'CUTSCENE_KNEEL') {
+    ctx.fillStyle = 'rgba(19, 8, 34, 0.9)';
+    ctx.fillRect(80, 22, canvas.width - 160, 44);
+    ctx.strokeStyle = '#ff55a3';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(80, 22, canvas.width - 160, 44);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '9px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    ctx.fillText('Masato fica de joelhos diante da Lauana com o acai...', canvas.width / 2, 48);
+    ctx.textAlign = 'left';
+  } else if (gameState === 'CUTSCENE_SHIBA') {
+    ctx.fillStyle = 'rgba(19, 8, 34, 0.9)';
+    ctx.fillRect(75, 22, canvas.width - 150, 52);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(75, 22, canvas.width - 150, 52);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '9px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    if (cutsceneTimer < 90) {
+      ctx.fillText('POOF! Voce virou um cachorro Shiba Inu!', canvas.width / 2, 48);
+    } else {
+      ctx.fillText('A Lauana colocou uma coleira em voce!', canvas.width / 2, 44);
+      ctx.fillStyle = '#ffb3d9';
+      ctx.font = '8px "Press Start 2P"';
+      ctx.fillText('E agora vem o teletransporte...', canvas.width / 2, 62);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  particles.forEach(p => {
+    drawPixelRect(p.x, p.y, 5, 5, p.color);
+  });
+
+  floatingHearts.forEach(h => {
+    drawPixelHeart(h.x, h.y, h.scale);
+  });
+
+  if (flashAlpha > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  drawHUD();
+
+  if (gameState === 'START') {
+    ctx.fillStyle = 'rgba(19, 8, 34, 0.86)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    drawPixelHeart(canvas.width / 2 - 24, 44, 2);
+
+    ctx.fillStyle = '#ff75b5';
+    ctx.font = '20px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    ctx.fillText('MASATO & LAUANA', canvas.width / 2, 134);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '9.5px "Press Start 2P"';
+    ctx.fillText('3 Capitulos • Clima • Shiba Inu • Mundo Pokemon', canvas.width / 2, 164);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '8.5px "Press Start 2P"';
+    ctx.fillText('Comeca chuvoso e vai abrindo pro por do sol,', canvas.width / 2, 198);
+    ctx.fillText('monte o acai, alterne entre Masato e Riki e viva', canvas.width / 2, 216);
+    ctx.fillText('a aventura ate o encontro e o mundo Pokemon!', canvas.width / 2, 234);
+
+    if (Math.floor(frameCount / 30) % 2 === 0) {
+      ctx.fillStyle = '#2ecc71';
+      ctx.font = '11px "Press Start 2P"';
+      ctx.fillText('TOQUE OU PRESSIONE ESPACO PARA INICIAR', canvas.width / 2, 292);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  if (gameState === 'DIALOGUE') {
+    const d = dialogues[dialogueIndex];
+    ctx.fillStyle = 'rgba(19, 8, 34, 0.92)';
+    ctx.fillRect(50, 275, canvas.width - 100, 125);
+    ctx.strokeStyle = '#ff55a3';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(50, 275, canvas.width - 100, 125);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '10px "Press Start 2P"';
+    ctx.fillText(d.speaker, 70, 302);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '8.5px "Press Start 2P"';
+    const words = d.text.split(' ');
+    let l1 = '', l2 = '', l3 = '';
+    for (const w of words) {
+      if ((l1 + ' ' + w).trim().length <= 54) l1 = (l1 + ' ' + w).trim();
+      else if ((l2 + ' ' + w).trim().length <= 54) l2 = (l2 + ' ' + w).trim();
+      else l3 = (l3 + ' ' + w).trim();
+    }
+    ctx.fillText(l1, 70, 328);
+    if (l2) ctx.fillText(l2, 70, 346);
+    if (l3) ctx.fillText(l3, 70, 364);
+
+    ctx.fillStyle = '#ffb3d9';
+    ctx.font = '8px "Press Start 2P"';
+    ctx.fillText('[TOQUE OU ENTER para continuar]', 70, 388);
+  }
+
+  if (gameState === 'ENDING' && endingTimer > 25) {
+    ctx.fillStyle = 'rgba(19, 8, 34, 0.85)';
+    ctx.fillRect(75, 76, canvas.width - 150, 186);
+    ctx.strokeStyle = '#ff55a3';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(75, 76, canvas.width - 150, 186);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff75b5';
+    ctx.font = '15px "Press Start 2P"';
+    ctx.fillText('MASATO ♥ LAUANA', canvas.width / 2, 108);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '8.5px "Press Start 2P"';
+    ctx.fillText('De joelhos, Shiba Inu de coleira e volta ao normal', canvas.width / 2, 136);
+    ctx.fillText('com ajuda do Chameleon e do Pikachu!', canvas.width / 2, 154);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '8.5px "Press Start 2P"';
+    ctx.fillText(`Acai: ${acaiConfig.base}`, canvas.width / 2, 180);
+
+    ctx.fillStyle = '#2ecc71';
+    ctx.font = '10px "Press Start 2P"';
+    ctx.fillText('Com o Riki do lado • Te amo, Laly! ♥', canvas.width / 2, 210);
+
+    if (endingTimer > 110 && Math.floor(frameCount / 30) % 2 === 0) {
+      ctx.fillStyle = '#ffb3d9';
+      ctx.font = '8px "Press Start 2P"';
+      ctx.fillText('Toque ou pressione Espaco para jogar de novo', canvas.width / 2, 242);
+    }
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawHUD() {
+  ctx.fillStyle = 'rgba(19, 8, 34, 0.78)';
+  ctx.fillRect(10, 10, 225, 28);
+  ctx.strokeStyle = '#ff55a3';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, 225, 28);
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '7.5px "Press Start 2P"';
+  ctx.fillText(getCurrentChapterLabel(), 18, 27);
+
+  ctx.fillStyle = 'rgba(19, 8, 34, 0.78)';
+  ctx.fillRect(243, 10, 175, 28);
+  ctx.strokeStyle = activeChar === 'RIKI' ? '#2ecc71' : '#ff55a3';
+  ctx.strokeRect(243, 10, 175, 28);
+  ctx.fillStyle = activeChar === 'RIKI' ? '#2ecc71' : '#ffffff';
+  ctx.fillText(`HEROI: ${activeChar}`, 251, 27);
+
+  const sunPct = Math.round(weatherProgress * 100);
+  ctx.fillStyle = 'rgba(19, 8, 34, 0.78)';
+  ctx.fillRect(426, 10, 150, 28);
+  ctx.strokeStyle = '#fcbf49';
+  ctx.strokeRect(426, 10, 150, 28);
+  ctx.fillStyle = '#fcbf49';
+  ctx.fillText(`SOL: ${sunPct}%`, 434, 27);
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
