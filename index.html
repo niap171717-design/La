@@ -441,14 +441,14 @@ let floatingHearts = [];
 const dialogues = [
   {
     speaker: 'MASATO',
-    text: 'Cheguei, Lauana! A chuva ficou pra tras e o por do sol abriu bem na sua direcao.'
+    text: 'Cheguei, amor! A chuva ficou pra tras e o por do sol abriu bem na sua direcao.'
   },
   {
     speaker: 'RIKI (olhos verdes)',
     text: 'Miau! *ele aponta orgulhoso para o acai e balanca o rabinho*'
   },
   {
-    speaker: 'LAUANA',
+    speaker: 'LALY',
     text: 'Voces chegaram! O ceu ta lindo... o que voces trouxeram?'
   }
 ];
@@ -1480,7 +1480,7 @@ function draw() {
     ctx.fillStyle = '#ffd166';
     ctx.font = '9px "Press Start 2P"';
     ctx.textAlign = 'center';
-    ctx.fillText('Masato fica de joelhos diante da Lauana com o acai...', canvas.width / 2, 48);
+    ctx.fillText('Masato fica de joelhos diante da Laly com o acai...', canvas.width / 2, 48);
     ctx.textAlign = 'left';
   } else if (gameState === 'CUTSCENE_SHIBA') {
     ctx.fillStyle = 'rgba(19, 8, 34, 0.9)';
@@ -1492,9 +1492,9 @@ function draw() {
     ctx.font = '9px "Press Start 2P"';
     ctx.textAlign = 'center';
     if (cutsceneTimer < 90) {
-      ctx.fillText('POOF! Voce virou um cachorro Shiba Inu!', canvas.width / 2, 48);
+      ctx.fillText('POOF! masato um cachorro Shiba Inu!', canvas.width / 2, 48);
     } else {
-      ctx.fillText('A Lauana colocou uma coleira em voce!', canvas.width / 2, 44);
+      ctx.fillText('A Laly colocou uma coleira em voce!', canvas.width / 2, 44);
       ctx.fillStyle = '#ffb3d9';
       ctx.font = '8px "Press Start 2P"';
       ctx.fillText('E agora vem o teletransporte...', canvas.width / 2, 62);
